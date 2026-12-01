@@ -24,6 +24,9 @@ class NotAdminUserException(route: String, userName: String) :
 class NoWriteAccessException(reportId: String, userName: String) :
     RequestException(HttpStatusCode.Forbidden, "'$userName' does not have write access to report $reportId")
 
+class NoReassignAccessException(reportId: String, teamId: String, userName: String) :
+    RequestException(HttpStatusCode.Forbidden, "'$userName' may not move report $reportId to team $teamId")
+
 class ReportArchivedException(reportId: String) :
     RequestException(HttpStatusCode.Conflict, "Report $reportId is archived and must be restored before it can be changed")
 

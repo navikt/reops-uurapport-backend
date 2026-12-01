@@ -20,10 +20,6 @@ class UpdateReportTest : TestApi() {
         name = "DummyOrg",
         email = "test@nav.no",
     )
-    private val testOrg2 = createTestOrg(
-        name = "Team-dolly",
-        email = "teamdolly@test.com",
-    )
     private val testUser = TestUser(email = "testuser@nav.no", name = "Test User")
     private val dummyreport = dummyReportV4(orgUnit = testOrg)
 
@@ -74,40 +70,6 @@ class UpdateReportTest : TestApi() {
         descriptiveNameUpdate["author"]["email"].asText() shouldBe dummyreport.author.email
         descriptiveNameUpdate["successCriteria"].toList().size shouldBe dummyreport.successCriteria.size
 
-        val newTeamId = testOrg2.id
-        val newTeamName = testOrg2.name
-        val newTeamEmail = testOrg2.email
-        val updateTeam = """
-        {
-            "reportId": "${dummyreport.reportId}",
-            "team": {
-                "id": "${newTeamId}",
-                "name": "${newTeamName}",
-                "email": "${newTeamEmail}"
-            },
-            "isPartOfNavNo":"true"
-        }
-    """.trimIndent()
-
-        val teamUpdatePatchRequest = client.patchWithJwtUser(testUser, "api/reports/${dummyreport.reportId}") {
-            setBody(updateTeam)
-            contentType(ContentType.Application.Json)
-        }
-        teamUpdatePatchRequest.status shouldBe HttpStatusCode.OK
-
-        val teamUpdateGetRequest = client.get("api/reports/${dummyreport.reportId}")
-        teamUpdateGetRequest.status shouldBe HttpStatusCode.OK
-        val teamUpdate = testApiObjectmapper.readTree(teamUpdateGetRequest.bodyAsText())
-
-        teamUpdate["team"]["name"].asText() shouldBe "Team-dolly"
-        teamUpdate["team"]["email"].asText() shouldBe "teamdolly@test.com"
-
-        teamUpdate["descriptiveName"].asText() shouldBe newDescriptiveName
-        teamUpdate["author"]["email"].asText() shouldBe dummyreport.author.email
-        teamUpdate["successCriteria"].toList().size shouldBe dummyreport.successCriteria.size
-        teamUpdate["isPartOfNavNo"].asBoolean() shouldBe true
-
-
         val newAuthorEmail = "author@test.com"
         val updateAuthor = """
         {
@@ -132,8 +94,7 @@ class UpdateReportTest : TestApi() {
         authorUpdate["author"]["email"].asText() shouldBe "author@test.com"
 
         authorUpdate["descriptiveName"].asText() shouldBe newDescriptiveName
-        authorUpdate["team"]["name"].asText() shouldBe newTeamName
-        authorUpdate["team"]["email"].asText() shouldBe newTeamEmail
+        authorUpdate["team"]["name"].asText() shouldBe dummyreport.organizationUnit!!.name
         authorUpdate["successCriteria"].toList().size shouldBe dummyreport.successCriteria.size
         /*updatedJsonResponse5["created"].asText() shouldBe dummyreport.created
         updatedJsonResponse5["lastChanged"].asText() shouldBe dummyreport.lastChanged*/
@@ -143,8 +104,8 @@ class UpdateReportTest : TestApi() {
             "descriptiveName": "${newDescriptiveName}",
             "team": {
                 "id": "${dummyreport.organizationUnit!!.id}",
-                "name": "${newTeamName}",
-                "email": "${newTeamEmail}"
+                "name": "Client-supplied name",
+                "email": "client@supplied.test"
             },
             "author": {
                 "email": "${newAuthorEmail}",
@@ -165,8 +126,8 @@ class UpdateReportTest : TestApi() {
         val metadataUpdate = testApiObjectmapper.readTree(metadataUpdateGetRequest.bodyAsText())
 
         metadataUpdate["descriptiveName"].asText() shouldBe "Updated Report Title"
-        metadataUpdate["team"]["name"].asText() shouldBe "Team-dolly"
-        metadataUpdate["team"]["email"].asText() shouldBe "teamdolly@test.com"
+        metadataUpdate["team"]["name"].asText() shouldBe dummyreport.organizationUnit!!.name
+        metadataUpdate["team"]["email"].asText() shouldBe dummyreport.organizationUnit!!.email
         metadataUpdate["author"]["email"].asText() shouldBe "author@test.com"
         metadataUpdate["successCriteria"].toList().size shouldBe dummyreport.successCriteria.size
     }

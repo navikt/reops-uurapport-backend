@@ -1,5 +1,6 @@
 package accessibility.reporting.tool.rest
 
+import accessibility.reporting.tool.authentication.User
 import accessibility.reporting.tool.authentication.user
 import accessibility.reporting.tool.authentication.userOrNull
 import accessibility.reporting.tool.database.LocalDateTimeHelper
@@ -94,7 +95,7 @@ fun Route.jsonApiReports(reportRepository: ReportRepository, organizationReposit
                 var updatedReport = existingReport.copy(
                     descriptiveName = updates.descriptiveName ?: existingReport.descriptiveName,
                     url = updates.url ?: existingReport.url,
-                    organizationUnit = updates.team ?: existingReport.organizationUnit,
+                    organizationUnit = organizationRepository.resolveReassignment(existingReport, updates.team, call.user),
                     author = updates.author ?: existingReport.author,
                     lastChanged = LocalDateTimeHelper.nowAtUtc(),
                     lastUpdatedBy = call.user.toAuthor(),
@@ -156,7 +157,7 @@ fun Route.jsonApiReports(reportRepository: ReportRepository, organizationReposit
             var updatedReport = existingReport.copy(
                 descriptiveName = updates.descriptiveName ?: existingReport.descriptiveName,
                 url = updates.url ?: existingReport.url,
-                organizationUnit = updates.team ?: existingReport.organizationUnit,
+                organizationUnit = organizationRepository.resolveReassignment(existingReport, updates.team, call.user),
                 author = updates.author ?: existingReport.author,
                 lastChanged = LocalDateTimeHelper.nowAtUtc(),
                 lastUpdatedBy = call.user.toAuthor(),
@@ -246,6 +247,23 @@ data class SuccessCriterionUpdate(
     val contentGroup: String? = null,
     val status: String? = null
 )
+
+/**
+ * Reassign rule: admins may move a report to any team; others need write access to the report
+ * and must belong to the target team. The target is always looked up server-side, so the
+ * client-supplied team name/email/members are ignored.
+ */
+private fun OrganizationRepository.resolveReassignment(
+    report: Report,
+    requested: OrganizationUnit?,
+    user: User
+): OrganizationUnit? {
+    if (requested == null || requested.id == report.organizationUnit?.id) return report.organizationUnit
+    val target = getOrganizationUnit(requested.id) ?: throw ResourceNotFoundException("team", requested.id)
+    val allowed = user.isAdmin() || (report.writeAccess(user) && target.hasWriteAccess(user))
+    if (!allowed) throw NoReassignAccessException(report.reportId, target.id, user.email.str())
+    return target
+}
 
 private val ApplicationCall.reportId
     get() = parameters["id"] ?: throw BadPathParameterException("Missing report {id}")
