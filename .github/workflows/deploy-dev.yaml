@@ -1,0 +1,43 @@
+name: 'Deploy to dev'
+run-name: 'Deploy ${{ github.ref_name }} to dev'
+
+# Deploys the branch chosen in "Use workflow from" to dev-gcp. Dev is this app's test environment, so any branch
+# can be deployed there, and Release only deploys to prod.
+# Deliberately no ref input: the run must use the chosen branch as its ref, so its caches stay scoped to that branch
+# and cannot poison the caches main uses for Release.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  ci:
+    name: 'CI'
+    uses: ./.github/workflows/ci.yaml
+    permissions:
+      contents: read
+
+  build:
+    name: 'Build'
+    needs: ci
+    uses: navikt/reops-workflows/.github/workflows/build.yaml@v1
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+
+  deploy:
+    name: 'Deploy'
+    needs: build
+    uses: navikt/reops-workflows/.github/workflows/deploy.yaml@v1
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      cluster: dev-gcp
+      manifest: .nais/nais-dev.yaml
+      ref: ${{ needs.build.outputs.source-sha }}
+      image: ${{ needs.build.outputs.image }}
