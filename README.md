@@ -4,14 +4,13 @@ App for rapportering av tilgjengelighet fra team på Nav sine sider. For api doc
 
 ## Utvikling
 ### Forutsetninger
-- mvn er installert 3.9.0+ eller 4.0++
+- Java 25 er installert (Gradle bruker toolchain 25; prosjektet kompileres til Java 21)
 - docker er installert og kjører
 - docker-compose er installert
-- Java 21 er installert
 
 ### Bygge prosjektet
 ```
-mvn clean install
+./gradlew build
 ```
 
 ### Could not find a valid Docker environment når du prøver å kjøre tester på mac (med colima)
@@ -33,9 +32,9 @@ Default verdi på dev-logging er DEBUG, kan endres i [logback-dev.xml](app/src/m
    - postgres database (port 5432)
    - mock oauth2 server (port 8080)
 
-2. start appen med `SKIP_AUTH=true` (hopper over JWT-validering og injiserer en mock-bruker — kun gyldig sammen med `ENV=local`, appen nekter å starte ellers):
+2. bygg jar-en med `./gradlew shadowJar`, og start appen med `SKIP_AUTH=true` (hopper over JWT-validering og injiserer en mock-bruker — kun gyldig sammen med `ENV=local`, appen nekter å starte ellers):
    ```
-   SKIP_AUTH=true CORS_ALLOWED_ORIGIN=* DB_HOST=localhost DB_PORT=5432 DB_DATABASE=a11y DB_USERNAME=postgres DB_PASSWORD=a11y ADMIN_GROUP=test_admin ADMINS=carl@good.morning AZURE_APP_CLIENT_ID=a11y AZURE_APP_WELL_KNOWN_URL=http://localhost:8080/issueissue/.well-known/openid-configuration PORT=8787 ENV=local mvn exec:java -Dexec.mainClass=accessibility.reporting.tool.AppKt
+   SKIP_AUTH=true CORS_ALLOWED_ORIGIN=* DB_HOST=localhost DB_PORT=5432 DB_DATABASE=a11y DB_USERNAME=postgres DB_PASSWORD=a11y ADMIN_GROUP=test_admin ADMINS=carl@good.morning AZURE_APP_CLIENT_ID=a11y AZURE_APP_WELL_KNOWN_URL=http://localhost:8080/issueissue/.well-known/openid-configuration PORT=8787 ENV=local java -jar build/libs/app.jar
    ```
 
    Rolle styres med `SKIP_AUTH_ROLE`:
