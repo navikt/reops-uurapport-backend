@@ -67,3 +67,13 @@ SKIP_AUTH=true;ADMIN_GROUP=test_admin;ADMINS=carl@good.morning;AZURE_APP_CLIENT_
 ### Oppdatere apidocs
 Apiet er beskrevet i filen [documentation.yaml](app/src/main/resources/static/openapi/documentation.yaml)
 Du kan oppdatere manuelt eller bruke en plugin (f.eks openapi generator for ktor i intellij)
+
+## Deployments
+
+Dev is this app's test environment, so any branch can be deployed there.
+
+| Workflow | Trigger | Behaviour |
+|---|---|---|
+| `CI` | Pull requests | Build and test. |
+| `Deploy to dev` | Manually, choose the branch in "Use workflow from" | CI, build and deploy to dev, using shared workflows in [navikt/reops-workflows](https://github.com/navikt/reops-workflows). |
+| `Deploy` | Push to `main`, manually, or daily at 03:00 UTC | Push to `main` deploys to dev and creates a `dev-*` tag. Run manually with `prod` to promote the newest `dev-*` image to prod. The daily run rebuilds the newest `prod-*` tag on fresh base images. |
