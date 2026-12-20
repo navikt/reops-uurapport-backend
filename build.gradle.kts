@@ -1,6 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
-    alias(libs.plugins.shadow)
+    application
 }
 
 group = "no.nav.reops"
@@ -86,20 +86,10 @@ tasks.test {
     environment("ADMIN_GROUP", "test_admin")
 }
 
-tasks.shadowJar {
-    archiveFileName = "app.jar"
-    manifest {
-        attributes("Main-Class" to "accessibility.reporting.tool.AppKt")
-    }
-    // Flyway, Ktor and logback find their implementations through META-INF/services, so these must be merged.
-    // Shadow drops duplicate files before merging by default, so files its transformers merge must be included first.
-    filesMatching(listOf("META-INF/services/**", "META-INF/*.kotlin_module")) {
-        duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    }
-    mergeServiceFiles()
-    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+application {
+    mainClass = "accessibility.reporting.tool.AppKt"
 }
 
-tasks.assemble {
-    dependsOn(tasks.shadowJar)
+tasks.jar {
+    archiveFileName = "app.jar"
 }

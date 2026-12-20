@@ -32,9 +32,9 @@ Default verdi på dev-logging er DEBUG, kan endres i [logback-dev.xml](app/src/m
    - postgres database (port 5432)
    - mock oauth2 server (port 8080)
 
-2. bygg jar-en med `./gradlew shadowJar`, og start appen med `SKIP_AUTH=true` (hopper over JWT-validering og injiserer en mock-bruker — kun gyldig sammen med `ENV=local`, appen nekter å starte ellers):
+2. bygg appen med `./gradlew installDist`, og start appen med `SKIP_AUTH=true` (hopper over JWT-validering og injiserer en mock-bruker — kun gyldig sammen med `ENV=local`, appen nekter å starte ellers):
    ```
-   SKIP_AUTH=true CORS_ALLOWED_ORIGIN=* DB_HOST=localhost DB_PORT=5432 DB_DATABASE=a11y DB_USERNAME=postgres DB_PASSWORD=a11y ADMIN_GROUP=test_admin ADMINS=carl@good.morning AZURE_APP_CLIENT_ID=a11y AZURE_APP_WELL_KNOWN_URL=http://localhost:8080/issueissue/.well-known/openid-configuration PORT=8787 ENV=local java -jar build/libs/app.jar
+   SKIP_AUTH=true CORS_ALLOWED_ORIGIN=* DB_HOST=localhost DB_PORT=5432 DB_DATABASE=a11y DB_USERNAME=postgres DB_PASSWORD=a11y ADMIN_GROUP=test_admin ADMINS=carl@good.morning AZURE_APP_CLIENT_ID=a11y AZURE_APP_WELL_KNOWN_URL=http://localhost:8080/issueissue/.well-known/openid-configuration PORT=8787 ENV=local build/install/uurapport-backend/bin/uurapport-backend
    ```
 
    Rolle styres med `SKIP_AUTH_ROLE`:
