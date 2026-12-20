@@ -70,10 +70,16 @@ Du kan oppdatere manuelt eller bruke en plugin (f.eks openapi generator for ktor
 
 ## Deployments
 
-Dev is this app's test environment, so any branch can be deployed there.
+The workflows call shared workflows in [navikt/reops-workflows](https://github.com/navikt/reops-workflows).
+Dev is this app's test environment, so any branch can be deployed there, and releases go straight to prod.
 
 | Workflow | Trigger | Behaviour |
 |---|---|---|
 | `CI` | Pull requests | Build and test. |
-| `Deploy to dev` | Manually, choose the branch in "Use workflow from" | CI, build and deploy to dev, using shared workflows in [navikt/reops-workflows](https://github.com/navikt/reops-workflows). |
-| `Deploy` | Push to `main`, manually, or daily at 03:00 UTC | Push to `main` deploys to dev and creates a `dev-*` tag. Run manually with `prod` to promote the newest `dev-*` image to prod. The daily run rebuilds the newest `prod-*` tag on fresh base images. |
+| `Release` | Push to `main` | CI, build the image, deploy it to prod, and tag the commit as `release-*` with the image reference as tag message. |
+| `Refresh` | Daily at 03:12 UTC, or manually | Rebuild the newest `release-*` tag with fresh base images and no build cache, and deploy it to prod. Creates no tag. Does nothing until the first release. |
+| `Roll back` | Manually, with a `release-*` tag | Deploy the image recorded in the tag to prod, and create a new release tag so refresh keeps the rolled-back code. |
+| `Deploy to dev` | Manually, choose the branch in "Use workflow from" | CI, build and deploy to dev. |
+
+Release, refresh and rollback share one concurrency group, so they run one at a time in order and are never
+cancelled. A rollback lasts until the next merge to `main`, so revert the change in `main` as well.
